@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use alloc::{sync::Arc, vec, vec::Vec};
 
 use arrayvec::ArrayVec;
 

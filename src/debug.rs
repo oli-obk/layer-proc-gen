@@ -1,6 +1,13 @@
 //! Various helpers for viewing layers and their data without knowing the exact structure and contents
 
-use std::{any::TypeId, borrow::Borrow as _};
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use alloc::{borrow::ToOwned as _, boxed::Box};
+use core::{
+    any::{self, TypeId},
+    borrow::Borrow as _,
+};
 
 use crate::{
     Chunk, ChunkExt as _, Dependencies as _, Layer,
@@ -89,7 +96,7 @@ impl<C: Chunk + Debug> DynLayer for Layer<C> {
     }
 
     fn name(&self) -> String {
-        let mut name = std::any::type_name::<C>().to_owned();
+        let mut name = any::type_name::<C>().to_owned();
         let mut start = 0;
         loop {
             while let Some((pos, _)) = name[start..]

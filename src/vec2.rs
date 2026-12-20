@@ -1,5 +1,13 @@
 //! Various position related data structures for 2d integer position handling.
 
+use core::{
+    cmp::Ordering,
+    fmt,
+    hash::{Hash, Hasher},
+    iter,
+    num::NonZeroU16,
+    ops::{self, Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Range, Sub, SubAssign},
+};
 use derive_more::derive::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Sub, SubAssign};
 use rand::{
     distr::{
@@ -7,11 +15,6 @@ use rand::{
         uniform::{SampleRange, SampleUniform},
     },
     prelude::*,
-};
-use std::{
-    cmp::Ordering,
-    num::NonZeroU16,
-    ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Range, Sub, SubAssign},
 };
 
 /// A 2d point where you can choose the type and thus precision of the x and y indices.
@@ -46,8 +49,8 @@ pub struct Point2d<T = i64> {
 }
 
 // wtf is this needed instead of the derive which expands to the same code??
-impl<T: std::hash::Hash> std::hash::Hash for Point2d<T> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+impl<T: Hash> Hash for Point2d<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
         self.x.hash(state);
         self.y.hash(state);
     }
@@ -192,8 +195,8 @@ impl<T: Num> Line<T> {
     }
 }
 
-impl<T: std::fmt::Debug> std::fmt::Debug for Point2d<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<T: fmt::Debug> fmt::Debug for Point2d<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         (&self.x, &self.y).fmt(f)
     }
 }
@@ -368,8 +371,8 @@ pub struct Bounds<T = i64> {
     pub max: Point2d<T>,
 }
 
-impl<T: std::fmt::Debug> std::fmt::Debug for Bounds<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<T: fmt::Debug> fmt::Debug for Bounds<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:?}..={:?}", self.min, self.max)
     }
 }
@@ -416,7 +419,7 @@ impl<T: PartialOrd + Num + Copy + AddAssign> Bounds<T> {
     /// Iterate over all integer points within these bounds.
     pub fn iter(self) -> impl Iterator<Item = Point2d<T>> {
         let mut current = self.min;
-        std::iter::from_fn(move || {
+        iter::from_fn(move || {
             if current.y > self.max.y {
                 None
             } else {
@@ -532,7 +535,7 @@ pub trait Num:
     const TWO: Self;
     /// Iterate over a range. Workaround to [std::ops::Range]'s [Iterator] impl
     /// not being implementable for custom types.
-    fn iter_range(range: std::ops::Range<Self>) -> impl Iterator<Item = Self>;
+    fn iter_range(range: ops::Range<Self>) -> impl Iterator<Item = Self>;
     /// Convert the value to a [u64]. Used for seeding random number generators
     /// from coordinates.
     fn as_u64(self) -> u64;
@@ -543,7 +546,7 @@ impl Num for i64 {
     const ONE: i64 = 1;
     const TWO: i64 = 2;
 
-    fn iter_range(range: std::ops::Range<Self>) -> impl Iterator<Item = Self> {
+    fn iter_range(range: ops::Range<Self>) -> impl Iterator<Item = Self> {
         range
     }
 

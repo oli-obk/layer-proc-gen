@@ -1,4 +1,7 @@
-use std::marker::PhantomData;
+use core::marker::PhantomData;
+
+use alloc::vec::Vec;
+use alloc::{string::ToString as _, vec};
 
 use crate::{
     Chunk, ChunkExt as _, GridIndex, Layer,

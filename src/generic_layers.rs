@@ -1,5 +1,8 @@
 //! Various useful layer/chunk type combinations that you can reuse in many kind of games.
 
+use core::iter;
+
+use alloc::vec::Vec;
 use arrayvec::ArrayVec;
 use rand::prelude::*;
 
@@ -77,7 +80,7 @@ fn generate_points<const SALT: u64, C: Chunk + 'static>(
     let chunk_bounds = C::bounds(index);
     let mut rng = rng_for_point::<SALT, _>(index, seed);
     let n = poisson_1(rng.random_range(0.0..=1.0)).into();
-    std::iter::from_fn(move || Some(chunk_bounds.sample(&mut rng))).take(n)
+    iter::from_fn(move || Some(chunk_bounds.sample(&mut rng))).take(n)
 }
 
 /// Create a random number generator seeded with a specific point.

@@ -23,8 +23,9 @@ derive_more = { version = "2.0.0", default-features = false, features = [
     "mul_assign",
 ] }
 rand = { version = "0.9", features = ["small_rng"], default-features = false }
-arrayvec = "0.7.6"
+arrayvec = { version = "0.7.6", default-features = false }
 serde = { version = "1.0.219", optional = true }
 
 [features]
 serde = ["dep:serde"]
+no_std = []

@@ -38,9 +38,14 @@
 
 #![warn(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 #![deny(missing_docs)]
+#![no_std]
 
-use std::{borrow::Borrow, ops::Deref};
+extern crate alloc;
 
+use core::{borrow::Borrow, ops::Deref};
+
+use alloc::vec;
+use alloc::vec::Vec;
 use debug::DynLayer;
 use rolling_grid::RollingGrid;
 pub use rolling_grid::{GridIndex, GridPoint};

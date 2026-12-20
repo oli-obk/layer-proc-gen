@@ -1,12 +1,16 @@
+use alloc::boxed::Box;
+
 use crate::{
     Chunk,
     vec2::{Abs, Num, Point2d},
 };
-use std::{
+use core::{
     cell::{Cell, RefCell},
-    hash::Hash,
+    cmp, fmt,
+    hash::{Hash, Hasher},
+    iter,
     marker::PhantomData,
-    ops::{Div, DivAssign, Neg},
+    ops::{self, Div, DivAssign, Neg},
 };
 
 /// The x and y positions of a chunk in the number of chunks, not in world coordinates.
@@ -15,9 +19,7 @@ pub type GridPoint<C> = crate::vec2::Point2d<GridIndex<C>>;
 // TODO: avoid the box when generic const exprs allow for it
 // The Layer that contains it will already get put into an `Arc`
 pub(crate) struct RollingGrid<C: Chunk> {
-    /// The inner slice contains to `L::OVERLAP` entries,
-    /// some of which are `None` if they have nevef been used
-    /// so far.
+    /// The inner slice contains `L::OVERLAP` entries.
     grid: Box<[Box<[ActiveCell<C>]>]>,
     time: Cell<u64>,
 }
@@ -25,8 +27,8 @@ pub(crate) struct RollingGrid<C: Chunk> {
 impl<C: Chunk> Default for RollingGrid<C> {
     fn default() -> Self {
         Self {
-            grid: std::iter::repeat_with(|| {
-                std::iter::repeat_with(Default::default)
+            grid: iter::repeat_with(|| {
+                iter::repeat_with(Default::default)
                     .take(C::GRID_OVERLAP.into())
                     .collect()
             })
@@ -63,13 +65,13 @@ impl<C> DivAssign for GridIndex<C> {
     }
 }
 
-impl<C> std::ops::SubAssign for GridIndex<C> {
+impl<C> ops::SubAssign for GridIndex<C> {
     fn sub_assign(&mut self, rhs: Self) {
         self.0 -= rhs.0;
     }
 }
 
-impl<C> std::ops::Sub for GridIndex<C> {
+impl<C> ops::Sub for GridIndex<C> {
     type Output = Self;
 
     fn sub(mut self, rhs: Self) -> Self::Output {
@@ -78,7 +80,7 @@ impl<C> std::ops::Sub for GridIndex<C> {
     }
 }
 
-impl<C> std::ops::Mul for GridIndex<C> {
+impl<C> ops::Mul for GridIndex<C> {
     type Output = Self;
 
     fn mul(mut self, rhs: Self) -> Self::Output {
@@ -87,13 +89,13 @@ impl<C> std::ops::Mul for GridIndex<C> {
     }
 }
 
-impl<C> std::ops::MulAssign for GridIndex<C> {
+impl<C> ops::MulAssign for GridIndex<C> {
     fn mul_assign(&mut self, rhs: Self) {
         self.0 *= rhs.0;
     }
 }
 
-impl<C> std::ops::Add for GridIndex<C> {
+impl<C> ops::Add for GridIndex<C> {
     type Output = Self;
 
     fn add(mut self, rhs: Self) -> Self::Output {
@@ -102,20 +104,20 @@ impl<C> std::ops::Add for GridIndex<C> {
     }
 }
 
-impl<C> std::ops::AddAssign for GridIndex<C> {
+impl<C> ops::AddAssign for GridIndex<C> {
     fn add_assign(&mut self, rhs: Self) {
         self.0 += rhs.0;
     }
 }
 
 impl<C> Ord for GridIndex<C> {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+    fn cmp(&self, other: &Self) -> cmp::Ordering {
         self.0.cmp(&other.0)
     }
 }
 
 impl<C> PartialOrd for GridIndex<C> {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+    fn partial_cmp(&self, other: &Self) -> Option<cmp::Ordering> {
         Some(self.cmp(other))
     }
 }
@@ -129,13 +131,13 @@ impl<C> PartialEq for GridIndex<C> {
 }
 
 impl<C> Hash for GridIndex<C> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+    fn hash<H: Hasher>(&self, state: &mut H) {
         self.0.hash(state);
     }
 }
 
-impl<C> std::fmt::Debug for GridIndex<C> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<C> fmt::Debug for GridIndex<C> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_tuple("GridIndex").field(&self.0).finish()
     }
 }
@@ -172,8 +174,8 @@ impl<C> Num for GridIndex<C> {
     const ONE: Self = Self::from_raw(1);
     const TWO: Self = Self::from_raw(2);
 
-    fn iter_range(mut range: std::ops::Range<Self>) -> impl Iterator<Item = Self> {
-        std::iter::from_fn(move || {
+    fn iter_range(mut range: ops::Range<Self>) -> impl Iterator<Item = Self> {
+        iter::from_fn(move || {
             if range.start == range.end {
                 None
             } else {
