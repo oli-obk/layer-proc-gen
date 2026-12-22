@@ -30,8 +30,8 @@ impl<C: Chunk> Default for RollingGrid<C> {
             grid: iter::repeat_with(|| {
                 iter::repeat_with(Default::default).take(C::GRID_OVERLAP.get().into())
             })
-            .flatten()
             .take((1 << C::GRID_SIZE.x) << C::GRID_SIZE.y)
+            .flatten()
             .collect(),
             time: Cell::new(1),
         }
@@ -330,9 +330,12 @@ impl<C: Chunk> RollingGrid<C> {
     fn access(&self, pos: GridPoint<C>) -> &[ActiveCell<C>] {
         let overlap = usize::from(C::GRID_OVERLAP.get());
         let index = Self::index_of_point(pos) * overlap;
-        self.grid
-            .get(index..(index + overlap))
-            .unwrap_or_else(|| panic!("grid position {pos:?} out of bounds"))
+        self.grid.get(index..(index + overlap)).unwrap_or_else(|| {
+            panic!(
+                "grid position {pos:?} out of bounds: {index:?}/{}",
+                self.grid.len()
+            )
+        })
     }
 
     pub fn iter_all_loaded(&self) -> impl Iterator<Item = (GridPoint<C>, C)> + '_ {
