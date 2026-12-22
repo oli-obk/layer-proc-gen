@@ -10,7 +10,7 @@ repository = "https://github.com/oli-obk/layer-proc-gen"
 [dev-dependencies]
 tracing-subscriber = { version = "0.3.18", features = ["env-filter"] }
 tracing-tree = "0.4.0"
-macroquad = "0.4.13"
+macroquad = "0.4.16"
 rigid2d = { path = "rigid2d", version = "1" }
 tracing = "0.1.40"
 
