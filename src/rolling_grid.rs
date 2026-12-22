@@ -29,7 +29,7 @@ impl<C: Chunk> Default for RollingGrid<C> {
         Self {
             grid: iter::repeat_with(|| {
                 iter::repeat_with(Default::default)
-                    .take(C::GRID_OVERLAP.into())
+                    .take(C::GRID_OVERLAP.get().into())
                     .collect()
             })
             .take((1 << C::GRID_SIZE.x) << C::GRID_SIZE.y)

@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{num::NonZeroU8, sync::Arc};
 
 use layer_proc_gen::*;
 use vec2::{Bounds, Point2d};
@@ -36,7 +36,7 @@ impl Chunk for Player {
 
     const GRID_SIZE: Point2d<u8> = Point2d::splat(0);
 
-    const GRID_OVERLAP: u8 = 1;
+    const GRID_OVERLAP: NonZeroU8 = NonZeroU8::MIN;
 
     const SIZE: Point2d<u8> = Point2d::splat(0);
 
@@ -59,7 +59,7 @@ impl Chunk for MapChunk {
 
     const GRID_SIZE: Point2d<u8> = Point2d::splat(0);
 
-    const GRID_OVERLAP: u8 = 1;
+    const GRID_OVERLAP: NonZeroU8 = NonZeroU8::MIN;
 
     fn compute(deps: &Self::Dependencies, index: GridPoint<Self>) -> Self {
         for _ in deps.layer.get_range(Self::bounds(index)) {}

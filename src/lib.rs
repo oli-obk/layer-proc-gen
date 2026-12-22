@@ -42,7 +42,7 @@
 
 extern crate alloc;
 
-use core::{borrow::Borrow, ops::Deref};
+use core::{borrow::Borrow, num::NonZeroU8, ops::Deref};
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -249,7 +249,7 @@ pub trait Chunk: Sized + Default + Clone + 'static {
     /// Internal `RollingGrid` overlap before the system drops old chunks. Basically scales the grid width/height by
     /// this number to allow moving across the grid width/height boundaries completely transparently.
     /// Increasing this number makes indexing the `RollingGrid` more expensive if there is a lot of overlap.
-    const GRID_OVERLAP: u8 = 3;
+    const GRID_OVERLAP: NonZeroU8 = NonZeroU8::new(3).unwrap();
 
     /// Data structure that stores the layer. Usually `Arc<Self>`,
     /// but some layers are only used to simplify another layer, so
