@@ -20,7 +20,7 @@ pub type GridPoint<C> = crate::vec2::Point2d<GridIndex<C>>;
 // The Layer that contains it will already get put into an `Arc`
 pub(crate) struct RollingGrid<C: Chunk> {
     /// The inner slice contains `L::OVERLAP` entries.
-    grid: Box<[Box<[ActiveCell<C>]>]>,
+    grid: Box<[ActiveCell<C>]>,
     time: Cell<u64>,
 }
 
@@ -28,10 +28,9 @@ impl<C: Chunk> Default for RollingGrid<C> {
     fn default() -> Self {
         Self {
             grid: iter::repeat_with(|| {
-                iter::repeat_with(Default::default)
-                    .take(C::GRID_OVERLAP.get().into())
-                    .collect()
+                iter::repeat_with(Default::default).take(C::GRID_OVERLAP.get().into())
             })
+            .flatten()
             .take((1 << C::GRID_SIZE.x) << C::GRID_SIZE.y)
             .collect(),
             time: Cell::new(1),
@@ -241,7 +240,7 @@ impl<C: Chunk> Default for ActiveCell<C> {
 
 impl<C: Chunk> RollingGrid<C> {
     pub fn drop(&self, layer: &C::Dependencies) {
-        for cell in self.grid.iter().flatten() {
+        for cell in self.grid.iter() {
             cell.drop(layer)
         }
     }
@@ -329,15 +328,16 @@ impl<C: Chunk> RollingGrid<C> {
 
     #[track_caller]
     fn access(&self, pos: GridPoint<C>) -> &[ActiveCell<C>] {
+        let overlap = usize::from(C::GRID_OVERLAP.get());
+        let index = Self::index_of_point(pos) * overlap;
         self.grid
-            .get(Self::index_of_point(pos))
+            .get(index..(index + overlap))
             .unwrap_or_else(|| panic!("grid position {pos:?} out of bounds"))
     }
 
     pub fn iter_all_loaded(&self) -> impl Iterator<Item = (GridPoint<C>, C)> + '_ {
         self.grid
             .iter()
-            .flatten()
             .filter(|cell| cell.last_access.get() != 0)
             .map(|cell| (cell.pos.get(), cell.chunk.borrow().clone()))
     }
