@@ -57,10 +57,10 @@ pub mod generic_layers;
 #[macro_export]
 /// Generate a struct where all fields are wrapped in `Layer`
 macro_rules! deps {
-    ($(#[$meta:meta])* struct $name:ident {$($field:ident: $ty:ty,)*}) => {
+    ($(#[$meta:meta])* $vis:vis struct $name:ident {$($v:vis $field:ident: $ty:ty,)*}) => {
         $(#[$meta])*
-        struct $name {
-            $($field: Layer<$ty>,)*
+        $vis struct $name {
+            $($v $field: Layer<$ty>,)*
         }
         impl $crate::Dependencies for $name {
             fn debug(&self) -> Vec<&dyn $crate::debug::DynLayer> {
