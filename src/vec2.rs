@@ -379,7 +379,7 @@ impl<T: fmt::Debug> fmt::Debug for Bounds<T> {
 
 impl<T: Copy + PartialEq + PartialOrd + SampleUniform> Bounds<T> {
     /// Generate a point within the bounds.
-    pub fn sample<R: RngCore + ?Sized>(self, rng: &mut R) -> Point2d<T> {
+    pub fn sample<R: Rng + ?Sized>(self, rng: &mut R) -> Point2d<T> {
         Point2d {
             x: (self.min.x..self.max.x).sample_single(rng).unwrap(),
             y: (self.min.y..self.max.y).sample_single(rng).unwrap(),
