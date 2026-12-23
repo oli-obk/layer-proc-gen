@@ -1,3 +1,5 @@
+use core::num::NonZeroU8;
+
 use alloc::{sync::Arc, vec, vec::Vec};
 
 use arrayvec::ArrayVec;
@@ -17,6 +19,10 @@ use super::UniformPoint;
 pub trait Reducible: PartialEq + Clone + Sized + 'static {
     /// The type that will be passed into [`Reducible::try_new`] as context when creating an instance of this type.
     type Dependencies: Dependencies;
+    /// See [`Chunk::GRID_OVERLAP`]
+    const GRID_OVERLAP: NonZeroU8 = NonZeroU8::new(2).unwrap();
+    /// See [`Chunk::GRID_SIZE`]
+    const GRID_SIZE: Point2d<u8> = Point2d::splat(3);
 
     /// Attempt to create an instance of this type at the given point.
     /// If [`None`] is returned, the point will be skipped.
@@ -62,6 +68,8 @@ impl<P: Reducible, const SIZE: u8, const SALT: u64> Chunk for ReducedUniformPoin
     type LayerStore<T> = Arc<T>;
     type Dependencies = Layer<UniformPoint<P, SIZE, SALT>>;
     const SIZE: Point2d<u8> = Point2d::splat(SIZE);
+    const GRID_OVERLAP: NonZeroU8 = P::GRID_OVERLAP;
+    const GRID_SIZE: Point2d<u8> = P::GRID_SIZE;
 
     fn compute(raw_points: &Self::Dependencies, index: GridPoint<Self>) -> Self {
         let max_radius = P::max_radius(&raw_points.1);

@@ -1,6 +1,6 @@
 //! Various useful layer/chunk type combinations that you can reuse in many kind of games.
 
-use core::iter;
+use core::{iter, num::NonZeroU8};
 
 use alloc::vec::Vec;
 use arrayvec::ArrayVec;
@@ -54,6 +54,8 @@ impl<P: Reducible, const SIZE: u8, const SALT: u64> Chunk for UniformPoint<P, SI
     type Dependencies = (Seed, P::Dependencies);
 
     const SIZE: Point2d<u8> = Point2d::splat(SIZE);
+    const GRID_OVERLAP: NonZeroU8 = P::GRID_OVERLAP;
+    const GRID_SIZE: Point2d<u8> = P::GRID_SIZE;
 
     fn compute((seed, ctx): &Self::Dependencies, index: GridPoint<Self>) -> Self {
         let points = generate_points::<SALT, Self>(index, *seed);
