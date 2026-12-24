@@ -194,8 +194,9 @@ impl<C: Chunk> Layer<C> {
 
     /// Eagerly unload all chunks in the given bounds (in world coordinates).
     pub fn clear(&self, chunk_bounds: Bounds) {
+        let (grid, deps) = self.layer.borrow();
         for index in C::bounds_to_grid(chunk_bounds).iter() {
-            self.layer.borrow().0.clear(index, self)
+            grid.clear(index, deps)
         }
     }
 
@@ -210,15 +211,14 @@ impl<C: Chunk> Layer<C> {
     /// TLDR: only call this if you have called `clear` on everything that depended
     /// on this one.
     pub fn incoherent_override_cache(&self, index: GridPoint<C>, val: C) {
-        self.layer
-            .borrow()
-            .0
-            .incoherent_override_cache(self, index, val)
+        let (grid, deps) = self.layer.borrow();
+        grid.incoherent_override_cache(deps, index, val)
     }
 
     /// Get a chunk or generate it if it wasn't already cached.
     pub fn get(&self, index: GridPoint<C>) -> C {
-        self.layer.borrow().0.get(index, self)
+        let (grid, deps) = self.layer.borrow();
+        grid.get(index, deps)
     }
 
     /// Get an iterator over all chunks that touch the given bounds (in world coordinates)
