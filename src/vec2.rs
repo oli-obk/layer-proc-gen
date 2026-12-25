@@ -403,6 +403,11 @@ impl<T: Copy + PartialEq + PartialOrd + SampleUniform> Bounds<T> {
     pub fn x_range(&self) -> Range<T> {
         self.min.x..self.max.x
     }
+
+    /// Whether a given point is within the 2d rectangle defined by this [Bounds].
+    pub fn contains(&self, p: Point2d<T>) -> bool {
+        self.x_range().contains(&p.x) && self.y_range().contains(&p.y)
+    }
 }
 
 impl<T: Copy> Bounds<T> {
