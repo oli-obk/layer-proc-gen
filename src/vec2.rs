@@ -96,14 +96,6 @@ impl Line {
         Some(self.start + s10 * t)
     }
 
-    /// Create bounds where this line is the diagonal of.
-    pub fn bounds(&self) -> Bounds {
-        Bounds {
-            min: self.start,
-            max: self.end,
-        }
-    }
-
     /// Shorten the line to make its manhattan length the given one.
     pub fn with_manhattan_length(self, len: i64) -> Self {
         assert!(len > 0);
@@ -116,17 +108,19 @@ impl Line {
         }
     }
 
+    /// Compute the square of the length.
+    pub fn len_squared(&self) -> i64 {
+        (self.end - self.start).len_squared()
+    }
+}
+
+impl<T> Line<T> {
     /// Swap the end and the start.
     pub fn flip(self) -> Self {
         Self {
             start: self.end,
             end: self.start,
         }
-    }
-
-    /// Compute the square of the length.
-    pub fn len_squared(&self) -> i64 {
-        (self.end - self.start).len_squared()
     }
 }
 
@@ -181,6 +175,15 @@ test_pixels! {
 }
 
 impl<T: Num> Line<T> {
+    /// Create bounds where this line is the diagonal of.
+    pub fn bounds(self) -> Bounds<T> {
+        Bounds {
+            min: self.start,
+            max: self.end,
+        }
+        .normalize()
+    }
+
     /// Iterate over all pixes that are touched by this line.
     pub fn iter_all_touched_pixels(self, mut pnt: impl FnMut(Point2d<T>)) {
         // https://stackoverflow.com/questions/24679963/precise-subpixel-line-drawing-algorithm-rasterization-algorithm
@@ -445,28 +448,45 @@ impl<T: Copy + PartialEq + PartialOrd + SampleUniform> Bounds<T> {
     }
 }
 
-impl<T: Copy + PartialEq + PartialOrd> Bounds<T> {
+impl<T> Bounds<T> {
     /// Apply a closure to both `min` and `max`
-    pub fn map<U>(&self, f: impl Fn(Point2d<T>) -> Point2d<U>) -> Bounds<U> {
+    pub fn map<U>(self, f: impl Fn(Point2d<T>) -> Point2d<U>) -> Bounds<U> {
         Bounds {
             min: f(self.min),
             max: f(self.max),
         }
     }
+}
 
+impl<T: Copy + PartialEq + PartialOrd + Ord> Bounds<T> {
     /// The range covered on the y axis
     pub fn y_range(&self) -> Range<T> {
+        self.debug_assert_invariants();
         self.min.y..self.max.y
     }
 
     /// The range covered on the x axis
     pub fn x_range(&self) -> Range<T> {
+        self.debug_assert_invariants();
         self.min.x..self.max.x
     }
 
     /// Whether a given point is within the 2d rectangle defined by this [Bounds].
     pub fn contains(&self, p: Point2d<T>) -> bool {
         self.x_range().contains(&p.x) && self.y_range().contains(&p.y)
+    }
+
+    /// Check whether [Self::min] is closer to the origin than [Self::max] in both dimensions.
+    fn debug_assert_invariants(&self) {
+        debug_assert!(self.min.x < self.max.x);
+        debug_assert!(self.min.y < self.max.y);
+    }
+
+    /// Reorganize corners to match the invariant that [Self::min] is closer to the origin than [Self::max]
+    pub fn normalize(self) -> Bounds<T> {
+        let min = Point2d::new(self.min.x.min(self.max.x), self.min.y.min(self.max.y));
+        let max = Point2d::new(self.min.x.max(self.max.x), self.min.y.max(self.max.y));
+        Bounds { min, max }
     }
 }
 
@@ -500,7 +520,17 @@ impl<T: PartialOrd + Num + Copy + AddAssign> Bounds<T> {
     }
 }
 
-impl<T: Copy + Num + Add<Output = T> + Sub<Output = T> + DivAssign<T>> Bounds<T> {
+impl<
+    T: Copy
+        + Num
+        + Add<Output = T>
+        + Sub<Output = T>
+        + DivAssign<T>
+        + Mul<Output = T>
+        + Abs
+        + Div<Output = T>,
+> Bounds<T>
+{
     /// The middle point of these bounds.
     pub fn center(&self) -> Point2d<T> {
         (self.max - self.min) / T::TWO + self.min
@@ -531,7 +561,104 @@ impl<T: Copy + Num + Add<Output = T> + Sub<Output = T> + DivAssign<T>> Bounds<T>
             y: self.min.y,
         }
     }
+
+    /// Check whether a line intersects with this [Bounds]
+    pub fn intersects(&self, line: Line<T>) -> bool {
+        let bb = line.bounds();
+        if !self.overlaps(&bb) {
+            return false;
+        }
+        let v = line.end - line.start;
+        if v.x == T::ZERO {
+            return self.y_range().contains(&line.start.y);
+        }
+        if v.y == T::ZERO {
+            return self.x_range().contains(&line.start.x);
+        }
+        if v.x.abs() > v.y.abs() {
+            // slope is closer to horizontal than to vertical
+            let y1 = line.start.y + (self.min.x - line.start.x) * v.y / v.x;
+            let y2 = line.start.y + (self.max.x - line.start.x) * v.y / v.x;
+            let y = self.y_range();
+            y.contains(&y1) || y.contains(&y2)
+            // if the Bounds is wider than high, the line may enter at the top and
+            // come out the bottom without hitting either the left or right side.
+            // These two conditions cover both negative and positive slopes
+            || (y1 < y.start && y2 > y.end) || (y1 > y.end && y2 < y.start)
+        } else {
+            // slope is closer to vertical than to horizontal
+            let x1 = line.start.x + (self.min.y - line.start.y) * v.x / v.y;
+            let x2 = line.start.x + (self.max.y - line.start.y) * v.x / v.y;
+            let x = self.x_range();
+            x.contains(&x1) || x.contains(&x2)
+            // if the Bounds is higher than wide, the line may enter on the left and
+            // come out the right side without hitting either the top or bottom side.
+            // These two conditions cover both negative and positive slopes
+            || (x1 < x.start && x2 > x.end) || (x1 > x.end && x2 < x.start)
+        }
+    }
+
+    /// Check whether this [Bounds] has any part that overlaps with the the other [Bounds].
+    fn overlaps(&self, b: &Bounds<T>) -> bool {
+        self.debug_assert_invariants();
+        b.debug_assert_invariants();
+
+        // If one rectangle is on left side of other
+        if self.min.x > b.max.x || b.min.x > self.max.x {
+            return false;
+        }
+
+        // If one rectangle is above other
+        if self.min.y > b.max.y || b.min.y > self.max.y {
+            return false;
+        }
+
+        return true;
+    }
 }
+
+macro_rules! test_intersects {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr) => {
+        #[test]
+        fn $ident() {
+            let a = Line {
+                start: Point2d::new($x, $y),
+                end: Point2d::new($x2, $y2),
+            };
+            let b = Bounds {
+                min: Point2d::new($x_, $y_),
+                max: Point2d::new($x2_, $y2_),
+            };
+            assert!(b.intersects(a), "{a:?} doesn't intersect {b:?}");
+        }
+    };
+}
+
+test_intersects!(through: 40, 40 => 50, 50; 42, 43 => 46, 45);
+test_intersects!(inside: 42, 43 => 46, 45; 40, 40 => 50, 50);
+test_intersects!(corner: -10, 10 => 10, -10; 0, 0 => 5, 5);
+test_intersects!(corner2: -10, -10 => 10, 10; 0, -5 => 5, 0);
+
+macro_rules! test_overlaps {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr) => {
+        #[test]
+        fn $ident() {
+            let a = Bounds {
+                min: Point2d::new($x, $y),
+                max: Point2d::new($x2, $y2),
+            };
+            let b = Bounds {
+                min: Point2d::new($x_, $y_),
+                max: Point2d::new($x2_, $y2_),
+            };
+            assert!(a.overlaps(&b), "{a:?} doesn't overlap {b:?}");
+        }
+    };
+}
+
+test_overlaps!(within: 40, 40 => 50, 50; 42, 43 => 46, 45);
+test_overlaps!(without: 42, 43 => 46, 45; 40, 40 => 50, 50);
+test_overlaps!(test_case_1: 0, 0 => 10, 10; 5, 0 => 15, 5);
 
 impl<T: Copy + Add<Output = T> + Sub<Output = T>> Bounds<T> {
     /// Add padding on all sides.
