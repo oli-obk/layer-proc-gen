@@ -187,24 +187,22 @@ impl<T: Num> Line<T> {
         let mut a = self.start;
         let mut b = self.end;
 
-        let (mut kx, mut ky);
+        let mut k = Point2d::splat(T::ZERO);
         b.x -= a.x;
-        kx = T::ZERO;
         if b.x > T::ZERO {
-            kx = T::ONE
+            k.x = T::ONE
         }
         if b.x < T::ZERO {
-            kx = -T::ONE;
+            k.x = -T::ONE;
             b.x = -b.x;
         }
         b.x += T::ONE;
         b.y -= a.y;
-        ky = T::ZERO;
         if b.y > T::ZERO {
-            ky = T::ONE
+            k.y = T::ONE
         };
         if b.y < T::ZERO {
-            ky = -T::ONE;
+            k.y = -T::ONE;
             b.y = -b.y;
         }
         b.y += T::ONE;
@@ -215,15 +213,15 @@ impl<T: Num> Line<T> {
                 c -= b.y;
                 if c <= T::ZERO {
                     if i != b.x - T::ONE {
-                        pnt(a + Point2d::new(kx, T::ZERO))
+                        pnt(a + Point2d::new(k.x, T::ZERO))
                     }
                     c += b.x;
-                    a.y += ky;
+                    a.y += k.y;
                     if i != b.x - T::ONE {
                         pnt(a);
                     }
                 }
-                a.x += kx;
+                a.x += k.x;
             }
         } else {
             let mut c = b.y;
@@ -232,15 +230,15 @@ impl<T: Num> Line<T> {
                 c -= b.x;
                 if c <= T::ZERO {
                     if i != b.y - T::ONE {
-                        pnt(a + Point2d::new(T::ZERO, ky));
+                        pnt(a + Point2d::new(T::ZERO, k.y));
                     }
                     c += b.y;
-                    a.x += kx;
+                    a.x += k.x;
                     if i != b.y - T::ONE {
                         pnt(a);
                     }
                 }
-                a.y += ky;
+                a.y += k.y;
             }
         }
     }
