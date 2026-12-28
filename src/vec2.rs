@@ -443,7 +443,9 @@ impl<T: Copy + PartialEq + PartialOrd + SampleUniform> Bounds<T> {
             y: (self.min.y..self.max.y).sample_single(rng).unwrap(),
         }
     }
+}
 
+impl<T: Copy + PartialEq + PartialOrd> Bounds<T> {
     /// Apply a closure to both `min` and `max`
     pub fn map<U>(&self, f: impl Fn(Point2d<T>) -> Point2d<U>) -> Bounds<U> {
         Bounds {
