@@ -185,59 +185,58 @@ impl<T: Num> Line<T> {
         // https://stackoverflow.com/questions/24679963/precise-subpixel-line-drawing-algorithm-rasterization-algorithm
 
         let mut a = self.start;
-        let mut x1 = self.end.x;
-        let mut y1 = self.end.y;
+        let mut b = self.end;
 
         let (mut kx, mut ky);
-        x1 -= a.x;
+        b.x -= a.x;
         kx = T::ZERO;
-        if x1 > T::ZERO {
+        if b.x > T::ZERO {
             kx = T::ONE
         }
-        if x1 < T::ZERO {
+        if b.x < T::ZERO {
             kx = -T::ONE;
-            x1 = -x1;
+            b.x = -b.x;
         }
-        x1 += T::ONE;
-        y1 -= a.y;
+        b.x += T::ONE;
+        b.y -= a.y;
         ky = T::ZERO;
-        if y1 > T::ZERO {
+        if b.y > T::ZERO {
             ky = T::ONE
         };
-        if y1 < T::ZERO {
+        if b.y < T::ZERO {
             ky = -T::ONE;
-            y1 = -y1;
+            b.y = -b.y;
         }
-        y1 += T::ONE;
-        if x1 >= y1 {
-            let mut c = x1;
-            for i in T::iter_range(T::ZERO..x1) {
+        b.y += T::ONE;
+        if b.x >= b.y {
+            let mut c = b.x;
+            for i in T::iter_range(T::ZERO..b.x) {
                 pnt(a); // this is normal pixel the two below are subpixels 
-                c -= y1;
+                c -= b.y;
                 if c <= T::ZERO {
-                    if i != x1 - T::ONE {
+                    if i != b.x - T::ONE {
                         pnt(a + Point2d::new(kx, T::ZERO))
                     }
-                    c += x1;
+                    c += b.x;
                     a.y += ky;
-                    if i != x1 - T::ONE {
+                    if i != b.x - T::ONE {
                         pnt(a);
                     }
                 }
                 a.x += kx;
             }
         } else {
-            let mut c = y1;
-            for i in T::iter_range(T::ZERO..y1) {
+            let mut c = b.y;
+            for i in T::iter_range(T::ZERO..b.y) {
                 pnt(a); // this is normal pixel the two below are subpixels 
-                c -= x1;
+                c -= b.x;
                 if c <= T::ZERO {
-                    if i != y1 - T::ONE {
+                    if i != b.y - T::ONE {
                         pnt(a + Point2d::new(T::ZERO, ky));
                     }
-                    c += y1;
+                    c += b.y;
                     a.x += kx;
-                    if i != y1 - T::ONE {
+                    if i != b.y - T::ONE {
                         pnt(a);
                     }
                 }
