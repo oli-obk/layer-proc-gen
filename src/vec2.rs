@@ -186,10 +186,9 @@ impl<T: Num> Line<T> {
         // https://stackoverflow.com/questions/24679963/precise-subpixel-line-drawing-algorithm-rasterization-algorithm
 
         let mut a = self.start;
-        let mut b = self.end;
+        let mut b = self.end - a;
 
         let mut k = Point2d::splat(T::ZERO);
-        b.x -= a.x;
         match b.x.cmp(&T::ZERO) {
             Ordering::Greater => k.x = T::ONE,
             Ordering::Equal => {}
@@ -198,8 +197,6 @@ impl<T: Num> Line<T> {
                 b.x = -b.x;
             }
         }
-        b.x += T::ONE;
-        b.y -= a.y;
         match b.y.cmp(&T::ZERO) {
             Ordering::Greater => k.y = T::ONE,
             Ordering::Equal => {}
@@ -208,7 +205,7 @@ impl<T: Num> Line<T> {
                 b.y = -b.y;
             }
         }
-        b.y += T::ONE;
+        b += Point2d::splat(T::ONE);
         if b.x >= b.y {
             let mut c = b.x;
             for i in T::iter_range(T::ZERO..b.x) {
