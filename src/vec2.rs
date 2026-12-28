@@ -184,13 +184,12 @@ impl<T: Num> Line<T> {
     pub fn iter_all_touched_pixels(self, mut pnt: impl FnMut(Point2d<T>)) {
         // https://stackoverflow.com/questions/24679963/precise-subpixel-line-drawing-algorithm-rasterization-algorithm
 
-        let mut x0 = self.start.x;
-        let mut y0 = self.start.y;
+        let mut a = self.start;
         let mut x1 = self.end.x;
         let mut y1 = self.end.y;
 
         let (mut kx, mut ky);
-        x1 -= x0;
+        x1 -= a.x;
         kx = T::ZERO;
         if x1 > T::ZERO {
             kx = T::ONE
@@ -200,7 +199,7 @@ impl<T: Num> Line<T> {
             x1 = -x1;
         }
         x1 += T::ONE;
-        y1 -= y0;
+        y1 -= a.y;
         ky = T::ZERO;
         if y1 > T::ZERO {
             ky = T::ONE
@@ -210,40 +209,39 @@ impl<T: Num> Line<T> {
             y1 = -y1;
         }
         y1 += T::ONE;
-        let mut pnt = |x, y| pnt(Point2d { x, y });
         if x1 >= y1 {
             let mut c = x1;
             for i in T::iter_range(T::ZERO..x1) {
-                pnt(x0, y0); // this is normal pixel the two below are subpixels 
+                pnt(a); // this is normal pixel the two below are subpixels 
                 c -= y1;
                 if c <= T::ZERO {
                     if i != x1 - T::ONE {
-                        pnt(x0 + kx, y0)
+                        pnt(a + Point2d::new(kx, T::ZERO))
                     }
                     c += x1;
-                    y0 += ky;
+                    a.y += ky;
                     if i != x1 - T::ONE {
-                        pnt(x0, y0);
+                        pnt(a);
                     }
                 }
-                x0 += kx;
+                a.x += kx;
             }
         } else {
             let mut c = y1;
             for i in T::iter_range(T::ZERO..y1) {
-                pnt(x0, y0); // this is normal pixel the two below are subpixels 
+                pnt(a); // this is normal pixel the two below are subpixels 
                 c -= x1;
                 if c <= T::ZERO {
                     if i != y1 - T::ONE {
-                        pnt(x0, y0 + ky);
+                        pnt(a + Point2d::new(T::ZERO, ky));
                     }
                     c += y1;
-                    x0 += kx;
+                    a.x += kx;
                     if i != y1 - T::ONE {
-                        pnt(x0, y0);
+                        pnt(a);
                     }
                 }
-                y0 += ky;
+                a.y += ky;
             }
         }
     }
