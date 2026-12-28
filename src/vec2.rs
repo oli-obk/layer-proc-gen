@@ -1,7 +1,6 @@
 //! Various position related data structures for 2d integer position handling.
 
 use core::{
-    cmp::Ordering,
     fmt,
     hash::{Hash, Hasher},
     iter,
@@ -130,59 +129,122 @@ impl Line {
     }
 }
 
+macro_rules! test_pixels {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $($a:expr, $b:expr;)*) => {
+        #[test]
+        fn $ident() {
+            let mut pixels = alloc::vec![];
+
+            Line {
+                start: Point2d::new($x, $y),
+                end: Point2d::new($x2, $y2),
+            }
+            .iter_all_touched_pixels(|p| pixels.push(p));
+            assert_eq!(
+                pixels,
+                [
+                    $(Point2d::new($a, $b),)*
+                ]
+            );
+        }
+    };
+}
+
+test_pixels! {
+    all_pixels_horizontal: 10, 5 => 15, 5;
+    10, 5;
+    11, 5;
+    12, 5;
+    13, 5;
+    14, 5;
+    15, 5;
+}
+
+test_pixels! {
+    all_pixels_vertical: 10, 5 => 10, 8;
+    10, 5;
+    10, 6;
+    10, 7;
+    10, 8;
+}
+
+test_pixels! {
+    all_pixels_diagonal: 10, 5 => 12, 7;
+    10, 5;
+    11, 5;
+    10, 6;
+    11, 6;
+    12, 6;
+    11, 7;
+    12, 7;
+}
+
 impl<T: Num> Line<T> {
     /// Iterate over all pixes that are touched by this line.
-    pub fn iter_all_touched_pixels(mut self, mut pnt: impl FnMut(Point2d<T>)) {
-        // https://makemeengr.com/precise-subpixel-line-drawing-algorithm-rasterization-algorithm/
-        let mut k = Point2d::splat(T::ZERO);
-        self.end -= self.start;
+    pub fn iter_all_touched_pixels(self, mut pnt: impl FnMut(Point2d<T>)) {
+        // https://stackoverflow.com/questions/24679963/precise-subpixel-line-drawing-algorithm-rasterization-algorithm
 
-        // Pick x direction and step magnitude
-        match self.end.x.cmp(&T::ZERO) {
-            Ordering::Greater => k.x = T::ONE,
-            Ordering::Equal => {}
-            Ordering::Less => {
-                k.x = -T::ONE;
-                self.end.x = -self.end.x;
-            }
+        let mut x0 = self.start.x;
+        let mut y0 = self.start.y;
+        let mut x1 = self.end.x;
+        let mut y1 = self.end.y;
+
+        let (mut kx, mut ky);
+        x1 -= x0;
+        kx = T::ZERO;
+        if x1 > T::ZERO {
+            kx = T::ONE
         }
-        self.end.x += T::ONE;
-
-        // Pick y direction and step magnitude
-        match self.end.y.cmp(&T::ZERO) {
-            Ordering::Less => k.y = T::ONE,
-            Ordering::Equal => {}
-            Ordering::Greater => {
-                k.y = -T::ONE;
-                self.end.y = -self.end.y;
-            }
+        if x1 < T::ZERO {
+            kx = -T::ONE;
+            x1 = -x1;
         }
-        self.end.y += T::ONE;
-
-        // Move in the dimension that steps by more than 1 per step
-        let flip = self.end.x >= self.end.y;
-        if flip {
-            self.end = self.end.flip();
-            self.start = self.start.flip();
-            k = k.flip();
+        x1 += T::ONE;
+        y1 -= y0;
+        ky = T::ZERO;
+        if y1 > T::ZERO {
+            ky = T::ONE
+        };
+        if y1 < T::ZERO {
+            ky = -T::ONE;
+            y1 = -y1;
         }
-        let mut pnt = |p: Point2d<T>| if flip { pnt(p.flip()) } else { pnt(p) };
-
-        let mut c = self.end.y;
-        for i in T::iter_range(T::ZERO..self.end.y) {
-            pnt(self.start); // This is the normal pixel. The two below are subpixels
-            c -= self.end.x;
-            if c <= T::ZERO {
-                if i != self.end.y - T::ONE {
-                    pnt(self.start + Point2d::new(T::ZERO, k.y));
+        y1 += T::ONE;
+        let mut pnt = |x, y| pnt(Point2d { x, y });
+        if x1 >= y1 {
+            let mut c = x1;
+            for i in T::iter_range(T::ZERO..x1) {
+                pnt(x0, y0); // this is normal pixel the two below are subpixels 
+                c -= y1;
+                if c <= T::ZERO {
+                    if i != x1 - T::ONE {
+                        pnt(x0 + kx, y0)
+                    }
+                    c += x1;
+                    y0 += ky;
+                    if i != x1 - T::ONE {
+                        pnt(x0, y0);
+                    }
                 }
-                c += self.end.y;
-                self.start.x += k.x;
-                if i != self.end.y - T::ONE {
-                    pnt(self.start);
-                }
+                x0 += kx;
             }
-            self.start.y += k.y
+        } else {
+            let mut c = y1;
+            for i in T::iter_range(T::ZERO..y1) {
+                pnt(x0, y0); // this is normal pixel the two below are subpixels 
+                c -= x1;
+                if c <= T::ZERO {
+                    if i != y1 - T::ONE {
+                        pnt(x0, y0 + ky);
+                    }
+                    c += y1;
+                    x0 += kx;
+                    if i != y1 - T::ONE {
+                        pnt(x0, y0);
+                    }
+                }
+                y0 += ky;
+            }
         }
     }
 
@@ -240,7 +302,8 @@ impl<T: Copy> Point2d<T> {
         }
     }
 
-    fn flip(self) -> Point2d<T> {
+    /// Exchange `x` and `y`
+    pub fn flip(self) -> Point2d<T> {
         Point2d {
             x: self.y,
             y: self.x,
