@@ -1,6 +1,7 @@
 //! Various position related data structures for 2d integer position handling.
 
 use core::{
+    cmp::Ordering,
     fmt,
     hash::{Hash, Hasher},
     iter,
@@ -189,21 +190,23 @@ impl<T: Num> Line<T> {
 
         let mut k = Point2d::splat(T::ZERO);
         b.x -= a.x;
-        if b.x > T::ZERO {
-            k.x = T::ONE
-        }
-        if b.x < T::ZERO {
-            k.x = -T::ONE;
-            b.x = -b.x;
+        match b.x.cmp(&T::ZERO) {
+            Ordering::Greater => k.x = T::ONE,
+            Ordering::Equal => {}
+            Ordering::Less => {
+                k.x = -T::ONE;
+                b.x = -b.x;
+            }
         }
         b.x += T::ONE;
         b.y -= a.y;
-        if b.y > T::ZERO {
-            k.y = T::ONE
-        };
-        if b.y < T::ZERO {
-            k.y = -T::ONE;
-            b.y = -b.y;
+        match b.y.cmp(&T::ZERO) {
+            Ordering::Greater => k.y = T::ONE,
+            Ordering::Equal => {}
+            Ordering::Less => {
+                k.y = -T::ONE;
+                b.y = -b.y;
+            }
         }
         b.y += T::ONE;
         if b.x >= b.y {
