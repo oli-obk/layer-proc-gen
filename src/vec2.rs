@@ -65,26 +65,29 @@ pub struct Line<T = i64> {
     pub end: Point2d<T>,
 }
 
-impl Line {
+impl<
+    T: Num + Abs + Mul<Output = T> + MulAssign<T> + DivAssign<T> + Div<Output = T> + Add<Output = T>,
+> Line<T>
+{
     /// Returns a point where two line segments intersect (if any).
     // impl from https://stackoverflow.com/a/14795484
-    pub fn get_intersection(self, other: Self) -> Option<Point2d> {
+    pub fn get_intersection(self, other: Self) -> Option<Point2d<T>> {
         let s10 = self.end - self.start;
         let s32 = other.end - other.start;
 
         let denom = s10.x * s32.y - s32.x * s10.y;
-        if denom == 0 {
+        if denom == T::ZERO {
             return None; // Collinear
         }
-        let denom_positive = denom > 0;
+        let denom_positive = denom > T::ZERO;
 
         let s02 = self.start - other.start;
         let s_numer = s10.x * s02.y - s10.y * s02.x;
-        if (s_numer < 0) == denom_positive {
+        if (s_numer < T::ZERO) == denom_positive {
             return None; // No collision
         }
         let t_numer = s32.x * s02.y - s32.y * s02.x;
-        if (t_numer < 0) == denom_positive {
+        if (t_numer < T::ZERO) == denom_positive {
             return None; // No collision
         }
         if (s_numer > denom) == denom_positive || (t_numer > denom) == denom_positive {
@@ -97,8 +100,8 @@ impl Line {
     }
 
     /// Shorten the line to make its manhattan length the given one.
-    pub fn with_manhattan_length(self, len: i64) -> Self {
-        assert!(len > 0);
+    pub fn with_manhattan_length(self, len: T) -> Self {
+        assert!(len > T::ZERO);
         let dir = self.end - self.start;
         let old_len = dir.x.abs() + dir.y.abs();
         let new_dir = dir * len / old_len;
@@ -109,7 +112,7 @@ impl Line {
     }
 
     /// Compute the square of the length.
-    pub fn len_squared(&self) -> i64 {
+    pub fn len_squared(&self) -> T {
         (self.end - self.start).len_squared()
     }
 }
