@@ -2,7 +2,7 @@
 
 use core::{
     cmp::Ordering,
-    fmt,
+    fmt::{self, Display},
     hash::{Hash, Hasher},
     iter,
     num::NonZeroU16,
@@ -65,8 +65,41 @@ pub struct Line<T = i64> {
     pub end: Point2d<T>,
 }
 
+macro_rules! test_intersection {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr; $($r1:expr, $r2:expr)?) => {
+        #[test]
+        fn $ident() {
+            let a = Line {
+                start: Point2d::new($x, $y),
+                end: Point2d::new($x2, $y2),
+            };
+            let b = Line {
+                start: Point2d::new($x_, $y_),
+                end: Point2d::new($x2_, $y2_),
+            };
+            #[allow(unused_assignments, unused_mut)]
+            let mut res = None;
+            $(res = Some(Point2d::new($r1, $r2));)?
+            assert_eq!(b.get_intersection(a), res, "{a:?} doesn't intersect {b:?}");
+        }
+    };
+}
+
+test_intersection!(cross:
+    40, 40 => 50, 50;
+    40, 50 => 50, 40;
+    45, 45
+);
+
 impl<
-    T: Num + Abs + Mul<Output = T> + MulAssign<T> + DivAssign<T> + Div<Output = T> + Add<Output = T>,
+    T: Num
+        + Display
+        + Abs
+        + Mul<Output = T>
+        + MulAssign<T>
+        + DivAssign<T>
+        + Div<Output = T>
+        + Add<Output = T>,
 > Line<T>
 {
     /// Returns a point where two line segments intersect (if any).
@@ -94,9 +127,7 @@ impl<
             return None; // No collision
         }
         // Collision detected
-        let t = t_numer / denom;
-
-        Some(self.start + s10 * t)
+        Some(self.start + s10 * t_numer / denom)
     }
 
     /// Shorten the line to make its manhattan length the given one.
