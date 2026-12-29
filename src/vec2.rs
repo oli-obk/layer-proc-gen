@@ -91,6 +91,60 @@ test_intersection!(cross:
     45, 45
 );
 
+test_intersection!(same_start:
+    40, 40 => 50, 40;
+    40, 40 => 30, 35;
+    40, 40
+);
+
+test_intersection!(same_end:
+    33, 30 => 40, 40;
+    20, 50 => 40, 40;
+    40, 40
+);
+
+test_intersection!(intersect_start:
+    10, 10 => 20, 20;
+    15, 15 => 15, 0;
+    15, 15
+);
+
+test_intersection!(intersect_start_up:
+    10, 10 => 20, 20;
+    15, 15 => 15, 20;
+    // 15, 15 broken
+);
+
+test_intersection!(intersect_end:
+    10, 10 => 20, 20;
+    15, 0 => 15, 15;
+    // 15, 15 broken
+);
+
+test_intersection!(intersect_end_up:
+    10, 10 => 20, 20;
+    15, 20 => 15, 15;
+    15, 15
+);
+
+test_intersection!(same_start_same_infinite_line:
+    40, 40 => 50, 50;
+    40, 40 => 30, 30;
+    // 40, 40 broken
+);
+
+test_intersection!(same_end_same_infinite_line:
+    30, 30 => 40, 40;
+    50, 50 => 40, 40;
+    // 40, 40 broken
+);
+
+test_intersection!(same:
+    30, 30 => 40, 40;
+    30, 30 => 40, 40;
+    // 40, 40 broken
+);
+
 impl<
     T: Num
         + Display
