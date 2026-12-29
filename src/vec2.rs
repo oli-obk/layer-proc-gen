@@ -565,7 +565,7 @@ impl<
     /// Check whether a line intersects with this [Bounds]
     pub fn intersects(&self, line: Line<T>) -> bool {
         let bb = line.bounds();
-        if !self.overlaps(&bb) {
+        if self.overlaps(bb).is_none() {
             return false;
         }
         let v = line.end - line.start;
@@ -599,21 +599,24 @@ impl<
     }
 
     /// Check whether this [Bounds] has any part that overlaps with the the other [Bounds].
-    fn overlaps(&self, b: &Bounds<T>) -> bool {
+    fn overlaps(self, b: Bounds<T>) -> Option<Bounds<T>> {
         self.debug_assert_invariants();
         b.debug_assert_invariants();
 
         // If one rectangle is on left side of other
         if self.min.x > b.max.x || b.min.x > self.max.x {
-            return false;
+            return None;
         }
 
         // If one rectangle is above other
         if self.min.y > b.max.y || b.min.y > self.max.y {
-            return false;
+            return None;
         }
 
-        return true;
+        let min = Point2d::new(self.min.x.max(b.min.x), self.min.y.max(b.min.y));
+        let max = Point2d::new(self.max.x.min(b.max.x), self.max.y.min(b.max.y));
+
+        return Some(Bounds { min, max });
     }
 }
 
@@ -640,7 +643,7 @@ test_intersects!(corner: -10, 10 => 10, -10; 0, 0 => 5, 5);
 test_intersects!(corner2: -10, -10 => 10, 10; 0, -5 => 5, 0);
 
 macro_rules! test_overlaps {
-    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr) => {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr; $($r1:expr, $r2:expr => $r3:expr, $r4:expr;)?) => {
         #[test]
         fn $ident() {
             let a = Bounds {
@@ -651,14 +654,36 @@ macro_rules! test_overlaps {
                 min: Point2d::new($x_, $y_),
                 max: Point2d::new($x2_, $y2_),
             };
-            assert!(a.overlaps(&b), "{a:?} doesn't overlap {b:?}");
+            #[allow(unused_assignments, unused_mut)]
+            let mut res = None;
+            $(res = Some(Bounds {
+                min: Point2d::new($r1, $r2),
+                max: Point2d::new($r3, $r4),
+            });)?
+            assert_eq!(a.overlaps(b), res, "{a:?} doesn't overlap {b:?}");
         }
     };
 }
 
-test_overlaps!(within: 40, 40 => 50, 50; 42, 43 => 46, 45);
-test_overlaps!(without: 42, 43 => 46, 45; 40, 40 => 50, 50);
-test_overlaps!(test_case_1: 0, 0 => 10, 10; 5, 0 => 15, 5);
+test_overlaps!(within:
+    40, 40 => 50, 50;
+    42, 43 => 46, 45;
+    42, 43 => 46, 45;
+);
+test_overlaps!(without:
+    42, 43 => 46, 45;
+    40, 40 => 50, 50;
+    42, 43 => 46, 45;
+);
+test_overlaps!(test_case_1:
+    0, 0 => 10, 10;
+    5, 0 => 15, 5;
+    5, 0 => 10, 5;
+);
+test_overlaps!(test_case_2:
+    0, 1 => 1, 2;
+    -2, -3 => 0, 0;
+);
 
 impl<T: Copy + Add<Output = T> + Sub<Output = T>> Bounds<T> {
     /// Add padding on all sides.
