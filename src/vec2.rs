@@ -650,7 +650,7 @@ impl<
         let min = Point2d::new(self.min.x.max(b.min.x), self.min.y.max(b.min.y));
         let max = Point2d::new(self.max.x.min(b.max.x), self.max.y.min(b.max.y));
 
-        return Some(Bounds { min, max });
+        Some(Bounds { min, max })
     }
 }
 
