@@ -78,9 +78,30 @@ macro_rules! test_intersection {
                 end: Point2d::new($x2_, $y2_),
             };
             #[allow(unused_assignments, unused_mut)]
-            let mut res = None;
-            $(res = Some(Point2d::new($r1, $r2));)?
+            let mut res = Intersection::None;
+            $(res = Intersection::Some(Point2d::new($r1, $r2));)?
             assert_eq!(b.get_intersection(a), res, "{a:?} doesn't intersect {b:?}");
+        }
+    };
+}
+
+macro_rules! test_intersection_parallel {
+    ($ident:ident: $x:expr, $y:expr => $x2:expr, $y2:expr; $x_:expr, $y_:expr => $x2_:expr, $y2_:expr;) => {
+        #[test]
+        fn $ident() {
+            let a = Line {
+                start: Point2d::new($x, $y),
+                end: Point2d::new($x2, $y2),
+            };
+            let b = Line {
+                start: Point2d::new($x_, $y_),
+                end: Point2d::new($x2_, $y2_),
+            };
+            assert_eq!(
+                b.get_intersection(a),
+                Intersection::Parallel,
+                "{a:?} isn't parallel to {b:?}"
+            );
         }
     };
 }
@@ -112,13 +133,13 @@ test_intersection!(intersect_start:
 test_intersection!(intersect_start_up:
     10, 10 => 20, 20;
     15, 15 => 15, 20;
-    // 15, 15 broken
+    // 15, 15 FIXME: would be nice if this point were detected
 );
 
 test_intersection!(intersect_end:
     10, 10 => 20, 20;
     15, 0 => 15, 15;
-    // 15, 15 broken
+    // 15, 15 FIXME: would be nice if this point were detected
 );
 
 test_intersection!(intersect_end_up:
@@ -127,23 +148,32 @@ test_intersection!(intersect_end_up:
     15, 15
 );
 
-test_intersection!(same_start_same_infinite_line:
+test_intersection_parallel!(same_start_same_infinite_line:
     40, 40 => 50, 50;
     40, 40 => 30, 30;
-    // 40, 40 broken
 );
 
-test_intersection!(same_end_same_infinite_line:
+test_intersection_parallel!(same_end_same_infinite_line:
     30, 30 => 40, 40;
     50, 50 => 40, 40;
-    // 40, 40 broken
 );
 
-test_intersection!(same:
+test_intersection_parallel!(same:
     30, 30 => 40, 40;
     30, 30 => 40, 40;
-    // 40, 40 broken
 );
+
+/// Different results that a line intersection check can have
+#[derive(Debug, PartialEq)]
+pub enum Intersection<T> {
+    /// May also be on the same line, but as that would produce many
+    /// intersections, not counted as an intersection.
+    Parallel,
+    /// No intersection
+    None,
+    /// Intersecting in a single point
+    Some(Point2d<T>),
+}
 
 impl<
     T: Num
@@ -157,31 +187,35 @@ impl<
 > Line<T>
 {
     /// Returns a point where two line segments intersect (if any).
+    ///
+    /// Limitations (may be lifted in the future):
+    /// * If a line segment starts or ends right on another line, only some constellations return an intersection.
+    /// * If two line segments are on the same infinite line, there are potentially many points where they are the same. This functions bails out in that case.
     // impl from https://stackoverflow.com/a/14795484
-    pub fn get_intersection(self, other: Self) -> Option<Point2d<T>> {
+    pub fn get_intersection(self, other: Self) -> Intersection<T> {
         let s10 = self.end - self.start;
         let s32 = other.end - other.start;
 
         let denom = s10.x * s32.y - s32.x * s10.y;
         if denom == T::ZERO {
-            return None; // Collinear
+            return Intersection::Parallel; // Collinear
         }
         let denom_positive = denom > T::ZERO;
 
         let s02 = self.start - other.start;
         let s_numer = s10.x * s02.y - s10.y * s02.x;
         if (s_numer < T::ZERO) == denom_positive {
-            return None; // No collision
+            return Intersection::None; // No collision
         }
         let t_numer = s32.x * s02.y - s32.y * s02.x;
         if (t_numer < T::ZERO) == denom_positive {
-            return None; // No collision
+            return Intersection::None; // No collision
         }
         if (s_numer > denom) == denom_positive || (t_numer > denom) == denom_positive {
-            return None; // No collision
+            return Intersection::None; // No collision
         }
         // Collision detected
-        Some(self.start + s10 * t_numer / denom)
+        Intersection::Some(self.start + s10 * t_numer / denom)
     }
 
     /// Shorten the line to make its manhattan length the given one.
